@@ -90,7 +90,7 @@ async function toState(p, state, role = 'Send') {
     const seq = [];
     for (let i = 0; i < 5; i++) {
       await p.keyboard.press('Tab');
-      seq.push(await p.evaluate(() => { const e = document.activeElement; const cs = getComputedStyle(e); return { name: e.getAttribute('aria-label') || e.textContent.trim().slice(0, 24), outline: cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2, border: cs.borderColor }; }));
+      seq.push(await p.evaluate(() => { const e = document.activeElement; const cs = getComputedStyle(e); return { name: e.getAttribute('aria-label') || e.textContent.trim().slice(0, 24), outline: cs.outlineStyle !== 'none' && Number.parseFloat(cs.outlineWidth) >= 2, border: cs.borderColor }; }));
     }
     check('2.1.1 tab order home', seq.map((s) => s.name).join(' > ') !== '', seq.map((s) => s.name).join(' > '));
     check('2.4.7 focus visible on every tab stop (home)', seq.every((s) => s.outline), JSON.stringify(seq.filter((s) => !s.outline)));
@@ -102,7 +102,7 @@ async function toState(p, state, role = 'Send') {
     await p.focus('#remote-token'); await p.keyboard.type('TOKEN'); await p.keyboard.press('Enter'); await wait(3400);
     const onTransfer = await p.evaluate(() => /Ready to throw/.test(document.body.innerText));
     check('2.1.1 keyboard-only pairing flow (Enter on Send, Enter in token field)', onPairing && onTransfer, `pairing=${onPairing} transfer=${onTransfer}`);
-    const inputFocus = await (async () => { const q = await newPage('dark'); await toState(q, 'pairing'); await q.focus('#remote-token'); const r = await q.evaluate(() => { const cs = getComputedStyle(document.activeElement); return cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2; }); await q.close(); return r; })();
+    const inputFocus = await (async () => { const q = await newPage('dark'); await toState(q, 'pairing'); await q.focus('#remote-token'); const r = await q.evaluate(() => { const cs = getComputedStyle(document.activeElement); return cs.outlineStyle !== 'none' && Number.parseFloat(cs.outlineWidth) >= 2; }); await q.close(); return r; })();
     check('2.4.7 focus ring on text field', inputFocus);
     await p.close();
   }
@@ -110,16 +110,16 @@ async function toState(p, state, role = 'Send') {
   // 4. motion: the OS "reduce motion" setting stops looping animations (2.2.2, EN 301 549 11.7)
   {
     const p = await newPage('dark'); await toState(p, 'connecting');
-    const running = await p.evaluate(() => [...document.querySelectorAll('.bird-sheet')].some((e) => parseFloat(getComputedStyle(e).animationDuration) > 0.1));
+    const running = await p.evaluate(() => [...document.querySelectorAll('.bird-sheet')].some((e) => Number.parseFloat(getComputedStyle(e).animationDuration) > 0.1));
     await p.close();
     const q = await newPage('dark'); await q.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     await toState(q, 'connecting');
-    const stopped = await q.evaluate(() => [...document.querySelectorAll('.bird-sheet')].every((e) => parseFloat(getComputedStyle(e).animationDuration) < 0.01));
+    const stopped = await q.evaluate(() => [...document.querySelectorAll('.bird-sheet')].every((e) => Number.parseFloat(getComputedStyle(e).animationDuration) < 0.01));
     check('2.2.2/11.7 OS "reduce motion" stops the pairing animation (and it runs otherwise)', running && stopped, `running=${running} stopped=${stopped}`);
     await q.close();
     const r = await newPage('dark'); await r.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     await toState(r, 'transferring');
-    const bitsStill = await r.evaluate(() => [...document.querySelectorAll('.anim-bit')].every((e) => parseFloat(getComputedStyle(e).animationDuration) < 0.01));
+    const bitsStill = await r.evaluate(() => [...document.querySelectorAll('.anim-bit')].every((e) => Number.parseFloat(getComputedStyle(e).animationDuration) < 0.01));
     check('2.2.2/11.7 OS "reduce motion" stops the transfer bit trail', bitsStill);
     await r.close();
   }
