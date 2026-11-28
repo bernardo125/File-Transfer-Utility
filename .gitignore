@@ -149,3 +149,4 @@ CLAUDE.md
 
 # Wails build output
 build/bin/
+coverage.out

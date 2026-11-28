@@ -6,6 +6,13 @@ between releases.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-11-28
+
+Maintenance release: no change to the application, the protocol or the token format.
+
+### Added
+- SonarQube static analysis and Go coverage report in CI (`sonar-project.properties`).
+
 ## [0.1.0] - 2026-11-21
 
 First public release, **beta**: code-reviewed, not independently audited, binaries not code-signed. The release page on GitHub carries the checksums and the limitations below.
