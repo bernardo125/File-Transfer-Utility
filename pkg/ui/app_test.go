@@ -719,3 +719,61 @@ func TestRendererCallableSurfaceIsTheReviewedList(t *testing.T) {
 		t.Fatalf("renderer-callable methods changed:\n got  %v\n want %v\nreview each new method for what a hostile renderer could do with it", got, want)
 	}
 }
+
+// Detects (Sonar go:S4036): OpenFolder resolving its launcher through PATH, where a writable
+// directory could shadow "xdg-open"/"open". Every candidate must be a fixed absolute path.
+func TestFolderOpenerCandidatesAreFixedSystemPaths(t *testing.T) {
+	cases := []struct {
+		goos, systemRoot string
+		want             []string
+	}{
+		{"windows", `D:\Win\`, []string{`D:\Win\explorer.exe`}},
+		{"windows", "", []string{`C:\Windows\explorer.exe`}},
+		{"windows", `relative\dir`, []string{`C:\Windows\explorer.exe`}},
+		{"darwin", "", []string{"/usr/bin/open"}},
+		{"linux", "", []string{"/usr/bin/xdg-open", "/bin/xdg-open", "/usr/local/bin/xdg-open", "/run/current-system/sw/bin/xdg-open"}},
+	}
+	for _, c := range cases {
+		if got := folderOpenerCandidates(c.goos, c.systemRoot); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("folderOpenerCandidates(%q, %q) = %q, want %q", c.goos, c.systemRoot, got, c.want)
+		}
+	}
+}
+
+func TestFirstRegularFile(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "launcher")
+	if err := os.WriteFile(file, nil, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := firstRegularFile([]string{filepath.Join(dir, "missing"), dir, file}); err != nil || got != file {
+		t.Fatalf("firstRegularFile = %q, %v; want %q (directories and missing files skipped)", got, err, file)
+	}
+	if _, err := firstRegularFile([]string{filepath.Join(dir, "missing"), dir}); err == nil {
+		t.Fatal("firstRegularFile accepted a list with no regular file")
+	}
+}
+
+// OpenFolder must hand the validated folder to a launcher found at a fixed path, ignoring PATH.
+func TestOpenFolderStartsLauncherFromFixedPath(t *testing.T) {
+	if _, err := firstRegularFile(folderOpenerCandidates(runtime.GOOS, os.Getenv("SystemRoot"))); err != nil {
+		t.Skipf("no file manager launcher on this machine: %v", err)
+	}
+	p := newPeer(t)
+	t.Setenv("PATH", t.TempDir())
+	var gotName, gotArg string
+	orig := startProcess
+	startProcess = func(name, arg string) error { gotName, gotArg = name, arg; return nil }
+	t.Cleanup(func() { startProcess = orig })
+
+	if err := p.app.OpenFolder(p.dir); err != nil {
+		t.Fatalf("OpenFolder: %v", err)
+	}
+	want, _ := filepath.EvalSymlinks(p.dir)
+	if !filepath.IsAbs(gotName) || gotArg != want {
+		t.Fatalf("started %q %q, want an absolute launcher and %q", gotName, gotArg, want)
+	}
+	if err := p.app.OpenFolder("https://evil.example"); err == nil {
+		t.Fatal("OpenFolder accepted a URL")
+	}
+}
