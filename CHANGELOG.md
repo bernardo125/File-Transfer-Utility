@@ -6,10 +6,15 @@ between releases.
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-11-28
+
+Maintenance release: no change to the application, the protocol or the token format.
+
 ### Changed
 - SonarQube scope set with exclusions (SonarQube Cloud ignores `sonar.sources`/`sonar.tests`); tests, test
   helpers, tooling and entry points no longer count as uncovered product code.
 - Frontend coverage (`npm run test:coverage`, `@vitest/coverage-v8`) reported to SonarQube.
+- SonarQube maintainability findings: `Number.parseFloat` in the accessibility audit script; `pair()` in the UI test fixtures takes two role parameters.
 
 ## [0.1.1] - 2026-11-28
 
