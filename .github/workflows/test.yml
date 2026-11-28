@@ -79,8 +79,8 @@ jobs:
       - uses: SonarSource/sonarqube-scan-action@v5
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          # Leave the SONAR_HOST_URL secret unset for SonarQube Cloud; set it for a self-hosted SonarQube Server.
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+          # SonarQube Cloud. For a self-hosted SonarQube Server add SONAR_HOST_URL here
+          # (an empty value is passed through as an invalid URL, so do not set it conditionally).
 
   e2e-ui:
     name: UI end-to-end (real backends, ${{ matrix.browser }})
