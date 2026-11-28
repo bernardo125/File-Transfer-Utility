@@ -75,7 +75,10 @@ jobs:
         with: { fetch-depth: 0 } # full history for blame and new-code detection
       - uses: actions/setup-go@v5
         with: { go-version-file: go.mod }
-      - run: go test -short -count=1 -coverprofile=coverage.out $PKGS
+      # pkg/ui (the Wails bindings) needs GTK/WebKit headers to compile; install them so its tests
+      # count towards coverage instead of reporting the whole package as uncovered.
+      - run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+      - run: go test -short -count=1 -tags webkit2_41 -coverprofile=coverage.out $PKGS ./pkg/ui/...
       - uses: SonarSource/sonarqube-scan-action@59202af334b4ba7b5db01b701b8e79f8b3bef0f4 # v8.5.0
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
