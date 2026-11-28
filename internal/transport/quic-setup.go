@@ -34,9 +34,13 @@ func generateTLSConfig(priv *ed25519.PrivateKey, otherPeerPublicKey *ed25519.Pub
 			Certificate: [][]byte{certDER},
 			PrivateKey:  priv,
 		}},
-		MinVersion:         tls.VersionTLS13,
-		NextProtos:         []string{"quic-echo-example"}, // ALPN rename is a wire change, tracked separately
-		InsecureSkipVerify: true,                          // hostname check disabled; chain verified below
+		MinVersion: tls.VersionTLS13,
+		NextProtos: []string{"quic-echo-example"}, // ALPN rename is a wire change, tracked separately
+		// Peers use self-signed certificates and have no hostname, so the WebPKI chain/hostname check
+		// cannot apply. The peer IS authenticated: VerifyConnection below requires TLS 1.3 and the
+		// exact Ed25519 key pinned from the token, on every handshake (including resumption).
+		// Sonar go:S4830 is a false positive here; removing the pin would be the real weakness.
+		InsecureSkipVerify: true, // NOSONAR go:S4830 replaced by key pinning in VerifyConnection
 		// Without this the listening side never asks the dialer for a certificate, so
 		// VerifyPeerCertificate would only ever run on the dialer and any host able to
 		// reach the UDP port could open a session. Mutual authentication is required.

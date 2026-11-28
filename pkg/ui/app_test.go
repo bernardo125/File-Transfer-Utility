@@ -719,3 +719,16 @@ func TestRendererCallableSurfaceIsTheReviewedList(t *testing.T) {
 		t.Fatalf("renderer-callable methods changed:\n got  %v\n want %v\nreview each new method for what a hostile renderer could do with it", got, want)
 	}
 }
+
+// Detects (Sonar go:S4036): OpenFolder resolving its launcher through PATH, where a writable
+// directory could shadow "xdg-open"/"open". The launcher must be an absolute system path.
+func TestFolderOpenerIgnoresPATH(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	got, err := folderOpener()
+	if err != nil {
+		t.Skipf("no file manager launcher on this machine: %v", err)
+	}
+	if !filepath.IsAbs(got) {
+		t.Fatalf("folderOpener() = %q, want an absolute path", got)
+	}
+}
