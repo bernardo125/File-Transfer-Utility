@@ -111,8 +111,10 @@ export class Peer {
  * Both peers go through the exact user journey: each shows its token, the users exchange them out
  * of band (the test plays the chat app), both press Connect, and hole punching + QUIC do the rest.
  */
-export async function pair(a: Peer, b: Peer, roles: { a: 'send' | 'receive'; b: 'send' | 'receive' } = { a: 'send', b: 'receive' }) {
-  await Promise.all([a.startAs(roles.a), b.startAs(roles.b)]);
+type Role = 'send' | 'receive';
+
+export async function pair(a: Peer, b: Peer, roleA: Role = 'send', roleB: Role = 'receive') {
+  await Promise.all([a.startAs(roleA), b.startAs(roleB)]);
   const [tokenA, tokenB] = [await a.token(), await b.token()];
   await a.pairing.peerTokenInput.fill(tokenB);
   await b.pairing.peerTokenInput.fill(tokenA);
