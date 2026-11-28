@@ -619,30 +619,41 @@ func (a *App) OpenFolder(path string) error {
 	if err != nil {
 		return err
 	}
-	opener, err := folderOpener()
+	opener, err := firstRegularFile(folderOpenerCandidates(goruntime.GOOS, os.Getenv("SystemRoot")))
 	if err != nil {
 		return err
 	}
-	return exec.Command(opener, target).Start()
+	return startProcess(opener, target)
 }
 
-// folderOpener returns the absolute path of the OS file-manager launcher. It is looked up only in
-// fixed system directories, never through PATH, so a writable directory early in PATH cannot
-// substitute its own "xdg-open" or "open".
-func folderOpener() (string, error) {
-	var candidates []string
-	switch goruntime.GOOS {
+// startProcess launches the file manager without waiting for it; replaced in tests.
+var startProcess = func(name string, arg string) error { return exec.Command(name, arg).Start() }
+
+// folderOpenerCandidates lists, for an OS, the absolute paths where its file-manager launcher may
+// live. They are fixed system locations, never looked up through PATH, so a writable directory
+// early in PATH cannot substitute its own "xdg-open" or "open" (Sonar go:S4036).
+func folderOpenerCandidates(goos, systemRoot string) []string {
+	switch goos {
 	case "windows":
-		windir := os.Getenv("SystemRoot")
-		if windir == "" || !filepath.IsAbs(windir) {
-			windir = `C:\Windows`
+		if !isWindowsAbs(systemRoot) {
+			systemRoot = `C:\Windows`
 		}
-		candidates = []string{filepath.Join(windir, "explorer.exe")}
+		return []string{strings.TrimRight(systemRoot, `\`) + `\explorer.exe`}
 	case "darwin":
-		candidates = []string{"/usr/bin/open"}
+		return []string{"/usr/bin/open"}
 	default:
-		candidates = []string{"/usr/bin/xdg-open", "/bin/xdg-open", "/usr/local/bin/xdg-open", "/run/current-system/sw/bin/xdg-open"}
+		return []string{"/usr/bin/xdg-open", "/bin/xdg-open", "/usr/local/bin/xdg-open", "/run/current-system/sw/bin/xdg-open"}
 	}
+}
+
+// isWindowsAbs reports whether p is a drive-letter absolute path such as C:\Windows.
+func isWindowsAbs(p string) bool {
+	return len(p) >= 3 && p[1] == ':' && (p[2] == '\\' || p[2] == '/') &&
+		((p[0] >= 'A' && p[0] <= 'Z') || (p[0] >= 'a' && p[0] <= 'z'))
+}
+
+// firstRegularFile returns the first candidate that exists and is a regular file.
+func firstRegularFile(candidates []string) (string, error) {
 	for _, c := range candidates {
 		if fi, err := os.Stat(c); err == nil && fi.Mode().IsRegular() {
 			return c, nil
