@@ -619,14 +619,47 @@ func (a *App) OpenFolder(path string) error {
 	if err != nil {
 		return err
 	}
-	switch goruntime.GOOS {
-	case "windows":
-		return exec.Command("explorer", target).Start()
-	case "darwin":
-		return exec.Command("open", target).Start()
-	default:
-		return exec.Command("xdg-open", target).Start()
+	opener, err := firstRegularFile(folderOpenerCandidates(goruntime.GOOS, os.Getenv("SystemRoot")))
+	if err != nil {
+		return err
 	}
+	return startProcess(opener, target)
+}
+
+// startProcess launches the file manager without waiting for it; replaced in tests.
+var startProcess = func(name string, arg string) error { return exec.Command(name, arg).Start() }
+
+// folderOpenerCandidates lists, for an OS, the absolute paths where its file-manager launcher may
+// live. They are fixed system locations, never looked up through PATH, so a writable directory
+// early in PATH cannot substitute its own "xdg-open" or "open" (Sonar go:S4036).
+func folderOpenerCandidates(goos, systemRoot string) []string {
+	switch goos {
+	case "windows":
+		if !isWindowsAbs(systemRoot) {
+			systemRoot = `C:\Windows`
+		}
+		return []string{strings.TrimRight(systemRoot, `\`) + `\explorer.exe`}
+	case "darwin":
+		return []string{"/usr/bin/open"}
+	default:
+		return []string{"/usr/bin/xdg-open", "/bin/xdg-open", "/usr/local/bin/xdg-open", "/run/current-system/sw/bin/xdg-open"}
+	}
+}
+
+// isWindowsAbs reports whether p is a drive-letter absolute path such as C:\Windows.
+func isWindowsAbs(p string) bool {
+	return len(p) >= 3 && p[1] == ':' && (p[2] == '\\' || p[2] == '/') &&
+		((p[0] >= 'A' && p[0] <= 'Z') || (p[0] >= 'a' && p[0] <= 'z'))
+}
+
+// firstRegularFile returns the first candidate that exists and is a regular file.
+func firstRegularFile(candidates []string) (string, error) {
+	for _, c := range candidates {
+		if fi, err := os.Stat(c); err == nil && fi.Mode().IsRegular() {
+			return c, nil
+		}
+	}
+	return "", fmt.Errorf("no file manager launcher found in %v", candidates)
 }
 
 // openableFolder validates path and returns the absolute, symlink-resolved directory to open.

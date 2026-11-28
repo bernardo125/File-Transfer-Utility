@@ -16,7 +16,7 @@ func TestValidatePeerFileNameRejectsUnsafeNames(t *testing.T) {
 		"ESC sequence":      "report\x1b[2J.pdf",
 		"carriage return":   "a\rb",
 		"newline":           "a\nb",
-		"bidi override":     "invoice‮gpj.exe",
+		"bidi override":     "invoice\u202egpj.exe",
 		"zero width joiner": "a‍b",
 		"line separator":    "a b",
 	}
@@ -69,7 +69,7 @@ func TestSanitizeFileName(t *testing.T) {
 			t.Errorf("SanitizeFileName(%q) = %q is not a plain component", tc.in, got)
 		}
 	}
-	for _, in := range []string{"", ".", "..", "../..", "/", "...", "a\x00b", "x‮y"} {
+	for _, in := range []string{"", ".", "..", "../..", "/", "...", "a\x00b", "x\u202ey"} {
 		if got, err := SanitizeFileName(in); err == nil {
 			t.Errorf("SanitizeFileName(%q) = %q, want an error", in, got)
 		}
@@ -77,7 +77,7 @@ func TestSanitizeFileName(t *testing.T) {
 }
 
 func FuzzSanitizeFileName(f *testing.F) {
-	for _, s := range []string{"a", "../x", "CON", ".bashrc", "a:b", "x/y\\z", "‮"} {
+	for _, s := range []string{"a", "../x", "CON", ".bashrc", "a:b", "x/y\\z", "\u202e"} {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, in string) {

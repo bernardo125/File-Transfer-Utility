@@ -117,8 +117,8 @@ export function initWailsMock(): void {
 
   // 2. Mock Go Bindings if not injected
   if (!w.go || !w.go.ui || !w.go.ui.App) {
-    const mockToken =
-      'FTU-STUN-k9v2x4Q8mJ1wP5zL3yR7tN0bC6hF2dV4sA8qE1gK3uT5wX7zY9-DEV-MOCK';
+    // Placeholder shown by the browser-only dev mock; it is not a token and grants nothing.
+    const mockToken = 'FTU-DEV-MOCK-PLACEHOLDER-NOT-A-REAL-TOKEN';
 
     if (!w.go) w.go = {};
     if (!w.go.ui) w.go.ui = {};
@@ -196,7 +196,7 @@ export function initWailsMock(): void {
         return undefined;
       },
       OpenGitHub: async () => {
-        window.open('https://github.com/bernardo125/File-Transfer-Utility', '_blank');
+        window.open('https://github.com/bernardo125/File-Transfer-Utility', '_blank', 'noopener,noreferrer');
         return undefined;
       },
       Disconnect: async () => {
