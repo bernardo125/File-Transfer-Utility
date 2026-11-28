@@ -9,6 +9,8 @@
 <br>
 
 [![CI](https://github.com/bernardo125/File-Transfer-Utility/actions/workflows/test.yml/badge.svg)](https://github.com/bernardo125/File-Transfer-Utility/actions/workflows/test.yml)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=bernardo125_File-Transfer-Utility&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=bernardo125_File-Transfer-Utility)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=bernardo125_File-Transfer-Utility&metric=coverage)](https://sonarcloud.io/summary/new_code?id=bernardo125_File-Transfer-Utility)
 [![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)](go.mod)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![QUIC](https://img.shields.io/badge/transport-QUIC%20%2B%20TLS%201.3-1f8434)](#how-it-works)
