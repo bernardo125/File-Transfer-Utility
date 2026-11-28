@@ -619,14 +619,36 @@ func (a *App) OpenFolder(path string) error {
 	if err != nil {
 		return err
 	}
+	opener, err := folderOpener()
+	if err != nil {
+		return err
+	}
+	return exec.Command(opener, target).Start()
+}
+
+// folderOpener returns the absolute path of the OS file-manager launcher. It is looked up only in
+// fixed system directories, never through PATH, so a writable directory early in PATH cannot
+// substitute its own "xdg-open" or "open".
+func folderOpener() (string, error) {
+	var candidates []string
 	switch goruntime.GOOS {
 	case "windows":
-		return exec.Command("explorer", target).Start()
+		windir := os.Getenv("SystemRoot")
+		if windir == "" || !filepath.IsAbs(windir) {
+			windir = `C:\Windows`
+		}
+		candidates = []string{filepath.Join(windir, "explorer.exe")}
 	case "darwin":
-		return exec.Command("open", target).Start()
+		candidates = []string{"/usr/bin/open"}
 	default:
-		return exec.Command("xdg-open", target).Start()
+		candidates = []string{"/usr/bin/xdg-open", "/bin/xdg-open", "/usr/local/bin/xdg-open", "/run/current-system/sw/bin/xdg-open"}
 	}
+	for _, c := range candidates {
+		if fi, err := os.Stat(c); err == nil && fi.Mode().IsRegular() {
+			return c, nil
+		}
+	}
+	return "", fmt.Errorf("no file manager launcher found in %v", candidates)
 }
 
 // openableFolder validates path and returns the absolute, symlink-resolved directory to open.

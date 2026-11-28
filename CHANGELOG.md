@@ -8,10 +8,18 @@ between releases.
 
 ## [0.1.1] - 2026-11-28
 
-Maintenance release: no change to the application, the protocol or the token format.
+Maintenance and hardening release: no change to the protocol or the token format.
 
 ### Added
 - SonarQube static analysis and Go coverage report in CI (`sonar-project.properties`).
+
+### Security
+- `github.com/labstack/echo/v4` 4.13.3 → 4.16.3 (14 advisories, among them GO-2026-6293 and GO-2026-6885) and
+  `github.com/gorilla/websocket` to the fix commit for GO-2026-6278. Both are indirect dependencies of Wails (dev server).
+- "Open folder" runs the file manager from a fixed system path instead of looking it up in `PATH`.
+- Literal bidi override characters in sources replaced by escapes; the dev mock opens links with `noopener`;
+  the accessibility audit script only writes its report inside the working directory; CI installs npm packages
+  with `--ignore-scripts`; the Sonar scan action is pinned to a commit of v8.5.0 (v5 is unsupported).
 
 ## [0.1.0] - 2026-11-21
 

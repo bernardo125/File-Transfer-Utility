@@ -18,7 +18,7 @@ var ErrInvalidFileName = errors.New("invalid file name")
 // ValidatePeerFileName checks a name announced by a remote peer. The name is attacker controlled
 // and is shown in the consent prompt, so besides length and UTF-8 validity it rejects control
 // (Cc), format (Cf, e.g. bidi overrides) and line/paragraph separator characters: they allow
-// terminal-escape injection and extension spoofing ("invoice‮gpj.exe").
+// terminal-escape injection and extension spoofing ("invoice" + U+202E + "gpj.exe").
 func ValidatePeerFileName(name string) error {
 	switch {
 	case name == "":
