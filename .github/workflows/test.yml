@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
-      - run: npm ci
+      - run: npm ci --ignore-scripts
         working-directory: frontend
       - run: npm test
         working-directory: frontend
@@ -64,6 +64,27 @@ jobs:
         with: { go-version-file: go.mod }
       - run: go run golang.org/x/vuln/cmd/govulncheck@latest $PKGS
 
+  sonarqube:
+    name: SonarQube analysis
+    runs-on: ubuntu-latest
+    needs: fast
+    # Pull requests from forks have no access to SONAR_TOKEN.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 } # full history for blame and new-code detection
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      # pkg/ui (the Wails bindings) needs GTK/WebKit headers to compile; install them so its tests
+      # count towards coverage instead of reporting the whole package as uncovered.
+      - run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+      - run: go test -short -count=1 -tags webkit2_41 -coverprofile=coverage.out $PKGS ./pkg/ui/...
+      - uses: SonarSource/sonarqube-scan-action@59202af334b4ba7b5db01b701b8e79f8b3bef0f4 # v8.5.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          # SonarQube Cloud. For a self-hosted SonarQube Server add SONAR_HOST_URL here
+          # (an empty value is passed through as an invalid URL, so do not set it conditionally).
+
   e2e-ui:
     name: UI end-to-end (real backends, ${{ matrix.browser }})
     runs-on: ubuntu-latest
@@ -83,9 +104,9 @@ jobs:
           cache-dependency-path: |
             frontend/package-lock.json
             tests/ui/package-lock.json
-      - run: npm ci
+      - run: npm ci --ignore-scripts
         working-directory: frontend
-      - run: npm ci
+      - run: npm ci --ignore-scripts
         working-directory: tests/ui
       - run: npx playwright install --with-deps ${{ matrix.browser }}
         working-directory: tests/ui

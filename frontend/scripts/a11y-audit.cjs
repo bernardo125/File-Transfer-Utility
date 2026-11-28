@@ -10,6 +10,19 @@
  * (the global `lighthouse` package ships both).
  */
 const fs = require('fs');
+const path = require('path');
+
+// The report may only be written as a .json file inside the current working directory: the
+// argument is resolved and rejected if it escapes it (path traversal) or names another file type.
+function reportPath(arg) {
+  const base = process.cwd();
+  const target = path.resolve(base, arg || 'a11y-report.json');
+  const rel = path.relative(base, target);
+  if (rel === '' || rel.startsWith('..') || path.isAbsolute(rel) || path.extname(target) !== '.json') {
+    throw new Error(`refusing to write the report to ${JSON.stringify(arg)}: use a .json path inside ${base}`);
+  }
+  return target;
+}
 const puppeteer = require(process.env.PUPPETEER);
 const axeSrc = fs.readFileSync(process.env.AXE, 'utf8');
 const BASE = process.env.BASE_URL || 'http://localhost:5173';
@@ -143,7 +156,7 @@ async function toState(p, state, role = 'Send') {
     await p.close();
   }
 
-  fs.writeFileSync(process.argv[2], JSON.stringify(report, null, 1));
+  fs.writeFileSync(reportPath(process.argv[2]), JSON.stringify(report, null, 1));
   const failed = report.checks.filter((c) => !c.pass).length, violations = report.axe.reduce((n, a) => n + a.violations.length, 0);
   console.log(`\nchecks failed: ${failed}/${report.checks.length}; axe violations: ${violations}`);
   await b.close();
